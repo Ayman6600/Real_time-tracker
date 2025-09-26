@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Real-time Location Tracker</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"
+    />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Initializing Real-time Tracker...</div>
+      </div>
+    </div>
+
+    <div class="app-container">
+      <!-- Header Section -->
+      <header class="app-header">
+        <div class="header-content">
+          <div class="title">
+            <h1>Real Time Tracker</h1>
+          </div>
+          <div class="stats-cards">
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-users"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Active Users</span>
+                <span id="active-count" class="stat-value">0</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-route"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Distance to Friend</span>
+                <span id="distance-display" class="stat-value">--</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">
+                <i class="fas fa-signal"></i>
+              </div>
+              <div class="stat-info">
+                <span class="stat-label">Status</span>
+                <span id="connection-status" class="stat-value connecting"
+                  >Connecting...</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="app-main">
+        <div class="dashboard">
+          <!-- Left Panel - Controls -->
+          <div class="control-panel">
+            <div class="card">
+              <div class="card-header">
+                <h2><i class="fas fa-user"></i> Your Profile</h2>
+              </div>
+              <div class="card-content">
+                <div class="name-controls">
+                  <div class="input-group">
+                    <label for="display-name">Display Name</label>
+                    <input
+                      id="display-name"
+                      type="text"
+                      placeholder="Enter your name (max 30 characters)"
+                      maxlength="30"
+                    />
+                  </div>
+                  <button id="save-name-btn" class="btn primary">
+                    <i class="fas fa-save"></i> Save Name
+                  </button>
+                  <div
+                    id="name-saved-indicator"
+                    class="name-saved-indicator"
+                    style="display: none"
+                  >
+                    <i class="fas fa-check-circle"></i> Saved
+                    <button class="btn secondary edit-name-btn">
+                      <i class="fas fa-edit"></i> Edit
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2><i class="fas fa-user-friends"></i> Friends</h2>
+              </div>
+              <div class="card-content">
+                <div class="friend-controls">
+                  <div class="input-group">
+                    <label>Your Friend Code</label>
+                    <div class="code-display">
+                      <span
+                        id="my-code"
+                        class="my-code"
+                        style="display: none"
+                      ></span>
+                      <button id="show-my-code" class="btn secondary">
+                        <i class="fas fa-eye"></i> Show
+                      </button>
+                    </div>
+                  </div>
+                  <div class="input-group">
+                    <label>Add Friend by Code</label>
+                    <div class="input-with-button">
+                      <input
+                        id="friend-code-input"
+                        type="text"
+                        placeholder="Enter friend's code"
+                        maxlength="6"
+                      />
+                      <button id="add-friend-btn" class="btn primary">
+                        <i class="fas fa-plus"></i> Add
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2><i class="fas fa-location-arrow"></i> Location Controls</h2>
+              </div>
+              <div class="card-content">
+                <button id="location-toggle" class="btn primary full-width">
+                  <span id="location-icon"
+                    ><i class="fas fa-location-arrow"></i
+                  ></span>
+                  <span id="location-text">Enable Location</span>
+                </button>
+
+                <!-- World Tracking Controls -->
+                <div class="world-controls">
+                  <button id="world-view-toggle" class="btn secondary full-width">
+                    <i class="fas fa-globe"></i> World View
+                  </button>
+                  <button id="cluster-toggle" class="btn secondary full-width">
+                    <i class="fas fa-expand-alt"></i> Enable Clustering
+                  </button>
+                </div>
+
+                <div class="location-info">
+                  <div class="info-item">
+                    <label>Coordinates</label>
+                    <div id="coordinates">Lat: --, Lng: --</div>
+                  </div>
+                  <div class="info-item">
+                    <label>Last Update</label>
+                    <div id="last-update">--</div>
+                  </div>
+                  <div class="info-item">
+                    <label>Address</label>
+                    <div id="my-address">
+                      --
+                      <button id="copy-address-btn" class="btn secondary small">
+                        <i class="fas fa-copy"></i> Copy
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Geofencing Section -->
+            <div class="card">
+              <div class="card-header">
+                <h2><i class="fas fa-draw-polygon"></i> Geofencing Alerts</h2>
+              </div>
+              <div class="card-content">
+                <div class="geofence-controls">
+                  <div class="input-group">
+                    <label for="geofence-name">Geofence Name</label>
+                    <input
+                      id="geofence-name"
+                      type="text"
+                      placeholder="Enter geofence name"
+                      maxlength="30"
+                    />
+                  </div>
+                  <div class="input-group">
+                    <label for="geofence-radius">Radius (meters)</label>
+                    <input
+                      id="geofence-radius"
+                      type="number"
+                      placeholder="Enter radius in meters"
+                      min="100"
+                      max="10000"
+                      value="500"
+                    />
+                  </div>
+                  <button id="create-geofence" class="btn primary full-width">
+                    <i class="fas fa-plus-circle"></i> Create Geofence
+                  </button>
+                </div>
+                
+                <div class="geofence-list-container">
+                  <h3>Active Geofences</h3>
+                  <ul id="geofence-list" class="geofence-list">
+                    <li class="geofence-placeholder">No active geofences</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel - Map and Users -->
+          <div class="content-panel">
+            <!-- Map Container -->
+            <div class="map-container card">
+              <div class="card-header">
+                <h2><i class="fas fa-map"></i> Live Map</h2>
+              </div>
+              <div id="map"></div>
+            </div>
+
+            
+      <!-- Tracking Banner -->
+      <div id="tracking-banner" class="tracking-banner" style="display: none">
+        <span id="tracking-text">Tracking: --</span>
+        <button id="stop-tracking-btn" class="btn secondary">
+          <i class="fas fa-stop"></i> Stop
+        </button>
+      </div>
+
+      <!-- Notifications -->
+      <div class="notification-container" id="notification-container"></div>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <div class="footer-content">
+          <p>
+            <i class="fas fa-globe"></i> Live location tracking • Updates every
+            5 seconds • Accurate to <span id="footer-accuracy">--</span> meters
+          </p>
+        </div>
+      </footer>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/script.js"></script>
+  </body>
+</html>
